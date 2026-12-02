@@ -4145,9 +4145,15 @@ void GuiApplication::SetStreamKeyboardFocus(StreamView& view, bool focused) {
     std::unique_lock lock(remote_sessions_mutex_);
     for (const auto& [_, session] : remote_sessions_)
       session->last_focused_stream_ = session == props;
-    props->clipboard_allowed_ = props->control_mouse_;
   }
-  if (props->control_mouse_) clipboard_.HandleLocalUpdate();
+  props->clipboard_allowed_ = false;
+  if (props->control_mouse_) {
+    // Sample before control starts: anything already on the clipboard was
+    // copied on this desktop and is queued for the remote, then sent below.
+    clipboard_.HandleLocalUpdate();
+    props->clipboard_allowed_ = true;
+    clipboard_.HandleLocalUpdate();
+  }
 }
 
 bool GuiApplication::AcceptStreamInput(StreamView& view) {

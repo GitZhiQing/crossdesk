@@ -157,11 +157,18 @@ void ClipboardController::SendLocalFiles(bool changed) {
         continue;
       }
       if (!viewer->clipboard_allowed_.load()) {
-        if (changed && viewer->stream_window_open_ && viewer->last_focused_stream_ && viewer->control_mouse_)
-          deferred_file_session_ = viewer;
+        // Copied on this desktop: offer it when control resumes.
+        if (changed) deferred_file_session_ = viewer;
         continue;
       }
-      if (!changed && deferred_file_session_.lock() != viewer) continue;
+      // Files that appear while this stream is controlled were not copied here
+      // (keystrokes go to the remote); offering them back would replace the
+      // remote's original copy.
+      if (changed) {
+        if (deferred_file_session_.lock() == viewer) deferred_file_session_.reset();
+        continue;
+      }
+      if (deferred_file_session_.lock() != viewer) continue;
       session->transfer->Copy(last_files_);
       deferred_file_session_.reset();
     } else if (changed) session->transfer->Copy(last_files_);

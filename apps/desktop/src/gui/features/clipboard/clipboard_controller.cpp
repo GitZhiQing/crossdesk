@@ -469,20 +469,18 @@ int ClipboardController::SendToPeers(const std::string &text) {
     if (!props->clipboard_allowed_.load()) {
       // Copying in another local app temporarily releases keyboard control.
       // Keep this copy for the same selected stream, without sharing it with
-      // background windows or DeskHub previews.
+      // background windows or DeskHub previews. It is sent when control
+      // resumes.
       if (props->stream_window_open_ && props->last_focused_stream_ && props->control_mouse_) {
         deferred_local_session_ = props;
       }
       continue;
     }
-
-    const int ret =
-        MiniRtcSendReliableDataFrame(props->peer_, text.data(), text.size(),
-                              props->clipboard_label_.c_str());
-    if (ret != 0) {
-      LOG_WARN("Failed to send clipboard data, ret={}", ret);
-      return ret;
-    }
+    // While this stream is controlled, keystrokes go to the remote, so a new
+    // local value was not copied on this desktop. It is the remote's own copy
+    // brought back by another clipboard tool; sending it would overwrite the
+    // richer original there.
+    if (deferred_local_session_.lock() == props) deferred_local_session_.reset();
   }
 
   lock.unlock();
