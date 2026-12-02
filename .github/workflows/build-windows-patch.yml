@@ -23,7 +23,9 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 240
     env:
-      XMAKE_GLOBALDIR: D:\xmake_global
+      # Not D:, unlike build.yml: on a cold cache, rustup 1.28 fails to rename
+      # its downloads there (os error 50) while installing Rust for Slint.
+      XMAKE_GLOBALDIR: C:\xmake_global
     steps:
       - name: Resolve version
         shell: pwsh
@@ -36,7 +38,7 @@ jobs:
       - name: Cache xmake dependencies
         uses: actions/cache@v5
         with:
-          path: D:\xmake_global\.xmake\packages
+          path: C:\xmake_global\.xmake\packages
           key: "${{ runner.os }}-xmake-deps-intel-${{ github.run_id }}"
           restore-keys: |
             ${{ runner.os }}-xmake-deps-intel-
@@ -60,7 +62,7 @@ jobs:
           Push-Location cuda
           xmake g --theme=plain
           $cudaPath = ""
-          $packagesPath = "D:\xmake_global\.xmake\packages"
+          $packagesPath = "C:\xmake_global\.xmake\packages"
 
           if (Test-Path $packagesPath) {
               Write-Host "Packages directory exists: $packagesPath"
